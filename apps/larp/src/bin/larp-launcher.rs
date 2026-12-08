@@ -205,7 +205,11 @@ mod windows {
                 if let Some((made, of)) = parse_progress(&line) {
                     emit(Event::Progress(made, of));
                 }
-                if line.contains(" ERROR ") || line.contains(" WARN ") {
+                if line.contains(" ERROR ")
+                    || line.contains(" WARN ")
+                    || line.starts_with("Error:")
+                    || line.starts_with("Caused by:")
+                {
                     last_error = Some(line);
                 }
             }
@@ -239,7 +243,7 @@ mod windows {
                     return Ok(());
                 }
                 return Err(format!(
-                    "Larp exited with {status}. Check the Larp log for details."
+                    "Larp exited with {status}. See the runtime error shown below, if available."
                 ));
             }
             thread::sleep(Duration::from_millis(200));
