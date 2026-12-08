@@ -1633,6 +1633,7 @@ fn progress() {
         let mut empty_since: Option<Instant> = None;
         let mut shown: Option<(u64, u64, bool)> = None;
         let mut last_commit_sample = Instant::now();
+        let mut last_progress_log = Instant::now();
         let mut commit_warning_active = false;
         loop {
             std::thread::sleep(Duration::from_millis(250));
@@ -1660,6 +1661,13 @@ fn progress() {
             let loaded = super::blobs::LOADED.load(Ordering::Relaxed).saturating_sub(batch_loaded_from);
             let loading_cache = loaded > 0 && loaded >= compiled;
             let hold = HOLD.load(Ordering::Relaxed);
+            // The Windows warm-up launcher reads these structured stderr
+            // events to show real progress while the game is held at its
+            // menu. This runs on the existing progress thread, once a second.
+            if of > 0 && last_progress_log.elapsed() >= Duration::from_secs(1) {
+                last_progress_log = Instant::now();
+                tracing::info!(made, of, loading_cache, "pipelines: progress");
+            }
             if waiting == 0 {
                 let since = *empty_since.get_or_insert_with(Instant::now);
                 if hold && LISTED_QUEUED.load(Ordering::Relaxed) && since.elapsed() >= HOLD_EMPTY {
